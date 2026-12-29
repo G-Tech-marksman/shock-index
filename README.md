@@ -10,7 +10,7 @@ CPR uses a two-minute cycle beep. Test media volume first. Keep the app foregrou
 
 ## Updates
 
-Save the GitHub URL and branch. For private repositories supply a fine-grained Contents read-only token. Android Keystore protects the stored token. Tap Check saved branch to fetch ShockIndex.apk from the branch root. If newer and signed by the same key, save and open in Files.
+The default is https://github.com/G-Tech-marksman/shock-index on main. Save any changes to the GitHub URL and branch. For private repositories supply a fine-grained Contents read-only token. Android Keystore protects the stored token. Tap Check for updates to fetch ShockIndex.apk from the branch root, falling back to shock-index/ShockIndex.apk on HTTP 404. If newer and signed by the same key, save and open in Files.
 
 ## Build
 

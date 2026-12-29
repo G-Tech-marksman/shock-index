@@ -399,9 +399,9 @@ public class Main extends Activity {
         field(
             updates,
             "Repository URL",
-            prefs.getString("repo", "https://github.com/G-Tech-marksman/shock-index"),
+            prefs.getString("repo", Updater.REPO),
             17);
-    EditText branch = field(updates, "Branch", prefs.getString("branch", "main"), 17);
+    EditText branch = field(updates, "Branch", prefs.getString("branch", Updater.BRANCH), 17);
     EditText token = field(updates, "Optional token • read-only Contents access", "", 129);
     token.setHint(
         prefs.contains("key") ? "Saved • leave blank to keep" : "Public repo needs no token");
@@ -434,7 +434,7 @@ public class Main extends Activity {
               token.setText("");
               token.setHint("Saved • leave blank to keep");
             }
-            ed.apply();
+            ed.apply(); repo.setText(r);branch.setText(b);
             status.setText("Settings saved.");
           } catch (Exception ex) {
             status.setText("Could not encrypt token. Settings unchanged.");
@@ -442,10 +442,12 @@ public class Main extends Activity {
         });
     button(
         updates,
-        "Check saved branch",
+        "Check for updates",
         teal,
         v -> {
-          if (!prefs.contains("repo")) {
+          if (!repo.getText().toString().trim().equals(prefs.getString("repo",Updater.REPO))
+              || !branch.getText().toString().trim().equals(prefs.getString("branch",Updater.BRANCH))
+              || token.length()>0) {
             status.setText("Save settings first.");
             return;
           }
