@@ -442,7 +442,7 @@ public class Main extends Activity {
         });
     button(
         updates,
-        "Check for updates",
+        "Check & install update",
         teal,
         v -> {
           if (!repo.getText().toString().trim().equals(prefs.getString("repo",Updater.REPO))
@@ -479,21 +479,15 @@ public class Main extends Activity {
                             return;
                           }
                           if (sessionBusy()) return;
-                          status.setText("Verified update available.");
-                          new AlertDialog.Builder(this)
-                              .setTitle("Update Shock Index?")
-                              .setMessage("Android will ask you to confirm installation. The app will close during the update.")
-                              .setNegativeButton("Later", null)
-                              .setPositiveButton("Install update", (d,i) -> installUpdate())
-                              .show();
+                          installUpdate();
                         });
                   })
               .start();
         });
-    status = label(updates, "Installed version 1.4", 16, teal);
+    status = label(updates, "Installed version 1.5", 16, teal);
     label(
         updates,
-        "Checks download the APK from the saved branch for verification. Only GitHub receives the"
+        "A verified update installs immediately and closes this app. Android may ask for approval. Only GitHub receives the"
             + " optional token. Readings stay on this device.",
         14,
         muted);
@@ -518,7 +512,15 @@ public class Main extends Activity {
             android.net.Uri.parse("package:" + getPackageName())), 8);
         return;
       }
-      status.setText("Confirm installation in Android.");
+      status.setText("Installing update… Approve if Android asks.");
+      if (Build.VERSION.SDK_INT >= 31) {
+        try {
+          InstallResult.commit(this);
+          return;
+        } catch (Exception unavailable) {
+          // Older or restricted installers may require the interactive flow.
+        }
+      }
       startActivityForResult(new Intent(Intent.ACTION_INSTALL_PACKAGE)
           .setDataAndType(UpdateProvider.URI, UpdateProvider.MIME)
           .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
