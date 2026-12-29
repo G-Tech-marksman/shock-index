@@ -4,7 +4,9 @@ Android 8+ educational prototype. Unvalidated for clinical use. Install ShockInd
 
 Adult SI uses HR / systolic BP. The bar caps at 1.4 and the numeric result continues. Thresholds apply before rounding. Below 0.50 is below typical, 0.50 to under 0.70 typical, 0.70 to under 0.90 watch, 0.90 and up higher risk. SI cannot exclude shock. [Review](https://pmc.ncbi.nlm.nih.gov/articles/PMC6698590/)
 
-Adult CPR uses a two-minute cycle beep. Test media volume first. Keep the app foregrounded. Log epinephrine only after administration. Separate review alerts at 3 and 5 minutes use elapsed time since confirmation even while CPR timing is paused. A new entry restarts the reminder. Other medications are manually logged against the CPR clock. Follow local protocols and the [AHA adult advanced life support guidelines](https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-advanced-life-support). Never rely on this app as your only timer.
+Select Adult, Child (1–3, 4–6, 7–12, 13–16 years) or Baby (under 1 year). Pediatric trauma screening flags ratios above 1.22, 1.0 and 0.9 for the three older child groups respectively. Under 4, only the ratio is displayed. Follow local pediatric guidance. Excludes neonatal resuscitation at birth.
+
+CPR uses a two-minute cycle beep. Test media volume first. Keep the app foregrounded. Log epinephrine only after administration. Separate review alerts at 3 and 5 minutes use elapsed time since confirmation even while CPR timing is paused. A new entry restarts the reminder. Other medications are manually logged against the CPR clock. Follow local protocols and the [AHA adult advanced life support guidelines](https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-advanced-life-support). Never rely on this app as your only timer.
 
 ## Updates
 

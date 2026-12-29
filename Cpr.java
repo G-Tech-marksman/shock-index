@@ -10,6 +10,8 @@ import java.util.Locale;
 class Cpr implements Runnable {
   Main a;
   LinearLayout page;
+  TextView heading, guide;
+  String adult;
   TextView clock, next, log, med;
   EditText drug;
   Button start, pause, adrenaline, other;
@@ -24,7 +26,7 @@ class Cpr implements Runnable {
     page = a.box(body, false);
     LinearLayout card = a.box(page, false);
     a.bg(card, a.navy);
-    a.label(card, "ADULT CPR   /   ELAPSED TIME", 14, 0xff90e7d7);
+    heading = a.label(card, "ADULT CPR   /   ELAPSED TIME", 14, 0xff90e7d7);
     clock = a.label(card, "", 36, a.white);
     next = a.label(card, "", 18, 0xff90e7d7);
     LinearLayout row = a.box(page, true);
@@ -93,13 +95,15 @@ class Cpr implements Runnable {
                           run();
                         })
                     .show());
-    a.label(
-        page,
-        "U.S. adult cardiac arrest • Epinephrine (adrenaline) every 3–5 min once indicated. Pause"
-            + " does not pause dose timing. For VF/pulseless VT refractory to shocks, consider"
-            + " amiodarone OR lidocaine per ACLS. No scheduled antiarrhythmic alerts.",
-        14,
-        a.muted);
+    guide =
+        a.label(
+            page,
+            "U.S. adult cardiac arrest • Epinephrine (adrenaline) every 3–5 min once indicated."
+                + " Pause does not pause dose timing. For VF/pulseless VT refractory to shocks,"
+                + " consider amiodarone OR lidocaine per ACLS. No scheduled antiarrhythmic alerts.",
+            14,
+            a.muted);
+    adult = guide.getText().toString();
     LinearLayout drugs = a.box(page, true);
     for (String name : new String[] {"Amiodarone", "Lidocaine"}) {
       a.button(drugs, name, a.muted, v -> drug.setText(name + " "));

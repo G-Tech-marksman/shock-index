@@ -88,7 +88,53 @@ public class Main extends Activity {
   TextView banner;
   ScrollView scroll;
 
+  int profile;
+  String[] groups = {
+    "Adult", "Child 1–3 yr", "Child 4–6 yr", "Child 7–12 yr", "Teen 13–16 yr", "Baby <1 yr"
+  };
+  LinearLayout selector;
+  Button[] modes = new Button[3];
+  TextView heading, note;
+  String adultNote;
+
+  void choose(int id) {
+    if (id != profile && (cpr.active || cpr.total > 0 || cpr.last >= 0)) {
+      Toast.makeText(this, "Stop and reset CPR before changing patients", Toast.LENGTH_LONG).show();
+      return;
+    }
+    if (id != profile) {
+      hr.setText("");
+      sbp.setText("");
+      cpr.drug.setText("");
+    }
+    profile = id;
+    int selected = id == 0 ? 0 : id == 5 ? 2 : 1;
+    for (int j = 0; j < 3; j++) {
+      bg(modes[j], j == selected ? teal : muted);
+      modes[j].setText((j == selected ? "✓ " : "") + new String[] {"Adult", "Child", "Baby"}[j]);
+    }
+    heading.setText(groups[id] + "   /   HR ÷ SBP");
+    cpr.heading.setText(groups[id] + "   /   CPR");
+    cpr.guide.setText(
+        id == 0
+            ? cpr.adult
+            : "Pediatric arrest • Follow PALS and weight-based dosing. Review epinephrine every 3–5"
+                  + " min once indicated. Pause does not pause dose timing. Excludes neonatal"
+                  + " resuscitation at birth.");
+    note.setText(
+        id == 0
+            ? adultNote
+            : "Pediatric SI • "
+                + (Score.cutoff(id) > 0
+                    ? "Trauma screening only. A value above " + Score.cutoff(id) + " is flagged."
+                    : "No risk cutoff applied for this age.")
+                + " SI cannot exclude shock. Seek emergency help for suspected shock.");
+    meter.setVisibility(id == 0 || Score.cutoff(id) > 0 ? 0 : 8);
+    calculate();
+  }
+
   void show(int tab) {
+    selector.setVisibility(tab == 2 ? 8 : 0);
     calc.setVisibility(tab == 0 ? 0 : 8);
     updates.setVisibility(tab == 2 ? 0 : 8);
     cpr.page.setVisibility(tab == 1 ? 0 : 8);
@@ -109,6 +155,19 @@ public class Main extends Activity {
     button(tabs, "Calculator", teal, v -> show(0));
     button(tabs, "CPR", 0xffa63746, v -> show(1));
     button(tabs, "Updates", navy, v -> show(2));
+    selector = box(root, true);
+    modes[0] = button(selector, "Adult", teal, v -> choose(0));
+    modes[1] =
+        button(
+            selector,
+            "Child",
+            muted,
+            v ->
+                new AlertDialog.Builder(this)
+                    .setTitle("Age in years")
+                    .setItems(new String[] {"1–3", "4–6", "7–12", "13–16"}, (d, i) -> choose(i + 1))
+                    .show());
+    modes[2] = button(selector, "Baby", muted, v -> choose(5));
     banner = label(root, "", 15, white);
     bg(banner, 0xffa63746);
     banner.setOnClickListener(v -> show(1));
@@ -138,7 +197,7 @@ public class Main extends Activity {
     }
     LinearLayout card = box(calc, false);
     bg(card, navy);
-    label(card, "ADULT SI    /    HR ÷ SBP", 13, 0xff90e7d7);
+    heading = label(card, "ADULT SI    /    HR ÷ SBP", 13, 0xff90e7d7);
     number = label(card, "—", 40, white);
     risk = label(card, "Enter both readings", 18, white);
     risk.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -189,13 +248,17 @@ public class Main extends Activity {
           elapsed = 0;
           tick.run();
         });
-    label(
-        calc,
-        "Adults only • Watch from 0.70, higher risk from 0.90. A low SI cannot rule out shock."
-            + " Check vital signs, symptoms and trends. Seek emergency help for suspected shock.",
-        14,
-        muted);
+    note =
+        label(
+            calc,
+            "Adults only • Watch from 0.70, higher risk from 0.90. A low SI cannot rule out shock."
+                + " Check vital signs, symptoms and trends. Seek emergency help for suspected"
+                + " shock.",
+            14,
+            muted);
     cpr = new Cpr(this, body);
+    adultNote = note.getText().toString();
+    choose(state == null ? 0 : state.getInt("profile"));
     settings();
     show(0);
     if (state != null) {
@@ -207,6 +270,7 @@ public class Main extends Activity {
 
   protected void onSaveInstanceState(Bundle b) {
     super.onSaveInstanceState(b);
+    b.putInt("profile", profile);
     b.putLong("start", started);
     b.putLong("elapsed", elapsed);
     b.putBoolean("running", running);
@@ -248,6 +312,24 @@ public class Main extends Activity {
               Integer.parseInt(sbp.getText().toString()));
     } catch (NumberFormatException ignored) {
     }
+    if (profile != 0) {
+      double cut = Score.cutoff(profile);
+      boolean high = Score.elevated(profile, x);
+      String formatted = String.format(Locale.US, "%.2f", x);
+      if (high && Double.parseDouble(formatted) <= cut)
+        formatted = String.format(Locale.US, "%.4f", x);
+      number.setText(x < 0 ? "—" : formatted);
+      risk.setText(
+          x < 0
+              ? "Enter two positive readings"
+              : cut == 0
+                  ? "Ratio only • No age cutoff"
+                  : high ? "Above trauma cutoff" : "At or below trauma cutoff");
+      risk.setTextColor(high ? meter.colors[3] : white);
+      meter.value = x;
+      meter.invalidate();
+      return;
+    }
     int i = Score.band(x);
     String s = String.format(Locale.US, "%.2f", x);
     if (i >= 0 && Score.band(Double.parseDouble(s)) != i) s = String.format(Locale.US, "%.4f", x);
@@ -279,16 +361,28 @@ public class Main extends Activity {
       float[] points = {0, .5f, .7f, .9f, 1.4f};
       p.setTextSize(dp(12));
       p.setTextAlign(Paint.Align.CENTER);
-      for (int i = 0; i < 4; i++) {
-        float a = w * points[i] / 1.4f, b = w * points[i + 1] / 1.4f;
-        p.setColor(colors[i]);
-        c.drawRect(a, dp(11), b - 2, dp(24), p);
+      if (profile != 0) {
+        float split = (float) (w * Score.cutoff(profile) / 2);
+        p.setColor(colors[0]);
+        c.drawRect(0, dp(11), split, dp(24), p);
+        p.setColor(colors[3]);
+        c.drawRect(split, dp(11), w, dp(24), p);
         p.setColor(white);
-        c.drawText("" + points[i], a, dp(44), p);
+        c.drawText("0", 0, dp(44), p);
+        c.drawText("" + Score.cutoff(profile), split, dp(44), p);
+        c.drawText("2+", w, dp(44), p);
+      } else {
+        for (int i = 0; i < 4; i++) {
+          float a = w * points[i] / 1.4f, b = w * points[i + 1] / 1.4f;
+          p.setColor(colors[i]);
+          c.drawRect(a, dp(11), b - 2, dp(24), p);
+          p.setColor(white);
+          c.drawText("" + points[i], a, dp(44), p);
+        }
+        c.drawText("1.4+", w, dp(44), p);
       }
-      c.drawText("1.4+", w, dp(44), p);
       if (value >= 0) {
-        float x = w * (float) Math.min(1, value / 1.4);
+        float x = w * (float) Math.min(1, value / (profile == 0 ? 1.4 : 2));
         c.drawCircle(x, dp(17), dp(9), p);
         p.setColor(navy);
         c.drawCircle(x, dp(17), dp(5), p);
