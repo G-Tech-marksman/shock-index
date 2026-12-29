@@ -133,8 +133,34 @@ public class Main extends Activity {
     calculate();
   }
 
+  LinearLayout about;
+
+  void openPage(String url) {
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+    } catch (ActivityNotFoundException e) {
+      Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show();
+    }
+  }
+
+  void aboutPage(LinearLayout body) {
+    about = box(body, false);
+    LinearLayout card = box(about, false);
+    bg(card, white);
+    label(card, "About Shock Index", 23, navy);
+    label(card, "Version " + version, 16, teal);
+    label(card, "Calculate shock index, time CPR cycles and record medication events. This educational prototype has not been clinically validated.", 15, muted);
+    LinearLayout profile = box(about, false);
+    bg(profile, navy);
+    label(profile, "DEVELOPER", 13, 0xff90e7d7);
+    label(profile, "G-Tech-marksman", 22, white);
+    button(profile, "View GitHub profile", teal, v -> openPage("https://github.com/G-Tech-marksman"));
+    button(about, "Project on GitHub", navy, v -> openPage(Updater.REPO));
+  }
+
   void show(int tab) {
-    selector.setVisibility(tab == 2 ? 8 : 0);
+    about.setVisibility(tab == 3 ? 0 : 8);
+    selector.setVisibility(tab >= 2 ? 8 : 0);
     calc.setVisibility(tab == 0 ? 0 : 8);
     updates.setVisibility(tab == 2 ? 0 : 8);
     cpr.page.setVisibility(tab == 1 ? 0 : 8);
@@ -143,18 +169,32 @@ public class Main extends Activity {
         .hideSoftInputFromWindow(calc.getWindowToken(), 0);
   }
 
+  private String version;
+
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    try {
+      version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      version = "unknown";
+    }
     getWindow().setStatusBarColor(navy);
     LinearLayout root = box(null, false);
     root.setBackgroundColor(0xffedf4f6);
     setContentView(root);
-    TextView title = label(root, "∿   Shock Index", 24, white);
+    TextView title = label(root, "∿   Shock Index   v" + version, 22, white);
     bg(title, navy);
     LinearLayout tabs = box(root, true);
     button(tabs, "Calculator", teal, v -> show(0));
     button(tabs, "CPR", 0xffa63746, v -> show(1));
     button(tabs, "Updates", navy, v -> show(2));
+    button(tabs, "About", navy, v -> show(3));
+    for (int i = 0; i < tabs.getChildCount(); i++) {
+      Button item = (Button) tabs.getChildAt(i);
+      item.setPadding(dp(1), dp(8), dp(1), dp(8));
+      item.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+      item.setMaxLines(1);
+    }
     selector = box(root, true);
     modes[0] = button(selector, "Adult", teal, v -> choose(0));
     modes[1] =
@@ -178,6 +218,7 @@ public class Main extends Activity {
     body.setPadding(dp(8), 0, dp(8), dp(20));
     calc = box(body, false);
     updates = box(body, false);
+    aboutPage(body);
     LinearLayout inputs = box(calc, true);
     hr = field(box(inputs, false), "HR  ·  bpm", "", 2);
     sbp = field(box(inputs, false), "SBP  ·  mmHg", "", 2);
@@ -484,7 +525,7 @@ public class Main extends Activity {
                   })
               .start();
         });
-    status = label(updates, "Installed version 1.5", 16, teal);
+    status = label(updates, "Installed version " + version, 16, teal);
     label(
         updates,
         "A verified update installs immediately and closes this app. Android may ask for approval. Only GitHub receives the"
