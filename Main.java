@@ -390,7 +390,7 @@ public class Main extends Activity {
     }
   }
 
-  File apk;
+
 
   void settings() {
     SharedPreferences prefs = getSharedPreferences("updates", 0);
@@ -451,14 +451,21 @@ public class Main extends Activity {
             status.setText("Save settings first.");
             return;
           }
+          if (sessionBusy()) return;
           v.setEnabled(false);
           status.setText("Checking ShockIndex.apk…");
           new Thread(
                   () -> {
                     String result;
                     try {
-                      apk = new File(getCacheDir(), "ShockIndex.apk");
-                      result = Updater.check(this, prefs, apk);
+                      File apk = File.createTempFile("update", ".apk", getCacheDir());
+                      try {
+                        result = Updater.check(this, prefs, apk);
+                        if (result == null && !apk.renameTo(UpdateProvider.verified(this)))
+                          result = "Unable to prepare update. Check free space.";
+                      } finally {
+                        apk.delete();
+                      }
                     } catch (Exception ex) {
                       result = "Check failed. Verify connection, saved settings, token and APK.";
                     }
@@ -471,25 +478,19 @@ public class Main extends Activity {
                             status.setText(message);
                             return;
                           }
+                          if (sessionBusy()) return;
                           status.setText("Verified update available.");
                           new AlertDialog.Builder(this)
-                              .setMessage("Save the newer signed APK? Open it in Files to install.")
-                              .setNegativeButton("Cancel", null)
-                              .setPositiveButton(
-                                  "Save APK",
-                                  (d, i) ->
-                                      startActivityForResult(
-                                          new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                                              .addCategory(Intent.CATEGORY_OPENABLE)
-                                              .setType("application/vnd.android.package-archive")
-                                              .putExtra(Intent.EXTRA_TITLE, "ShockIndex.apk"),
-                                          7))
+                              .setTitle("Update Shock Index?")
+                              .setMessage("Android will ask you to confirm installation. The app will close during the update.")
+                              .setNegativeButton("Later", null)
+                              .setPositiveButton("Install update", (d,i) -> installUpdate())
                               .show();
                         });
                   })
               .start();
         });
-    status = label(updates, "", 16, teal);
+    status = label(updates, "Installed version 1.4", 16, teal);
     label(
         updates,
         "Checks download the APK from the saved branch for verification. Only GitHub receives the"
@@ -498,14 +499,42 @@ public class Main extends Activity {
         muted);
   }
 
+  boolean sessionBusy() {
+    if (!running && !cpr.active && cpr.total == 0 && cpr.last < 0) return false;
+    status.setText("Finish timing and close the CPR session before updating.");
+    return true;
+  }
+
+  void installUpdate() {
+    if (sessionBusy()) return;
+    try {
+      if (!UpdateProvider.verified(this).isFile()) {
+        status.setText("Update expired. Check again.");
+        return;
+      }
+      if (!getPackageManager().canRequestPackageInstalls()) {
+        status.setText("Allow installs from Shock Index, then return here.");
+        startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            android.net.Uri.parse("package:" + getPackageName())), 8);
+        return;
+      }
+      status.setText("Confirm installation in Android.");
+      startActivityForResult(new Intent(Intent.ACTION_INSTALL_PACKAGE)
+          .setDataAndType(UpdateProvider.URI, UpdateProvider.MIME)
+          .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          .putExtra(Intent.EXTRA_RETURN_RESULT, true), 9);
+    } catch (RuntimeException e) {
+      status.setText("Android could not open the installer. Check installation permissions.");
+    }
+  }
+
   protected void onActivityResult(int request, int result, Intent data) {
-    if (request != 7 || result != RESULT_OK || data == null) return;
-    try (OutputStream out = getContentResolver().openOutputStream(data.getData());
-        InputStream in = new FileInputStream(new File(getCacheDir(), "ShockIndex.apk"))) {
-      Updater.copy(in, out);
-      status.setText("Saved. Open the APK in Files to install.");
-    } catch (Exception ex) {
-      status.setText("Save failed. Check again.");
+    super.onActivityResult(request, result, data);
+    if (request == 8) {
+      if (getPackageManager().canRequestPackageInstalls()) installUpdate();
+      else status.setText("Install permission was not granted.");
+    } else if (request == 9) {
+      status.setText(result == RESULT_OK ? "Update installed." : "Installation canceled or unsuccessful.");
     }
   }
 }
