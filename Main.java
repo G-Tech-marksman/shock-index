@@ -152,9 +152,9 @@ public class Main extends Activity {
     label(card, "Calculate shock index, time CPR cycles and record medication events. This educational prototype has not been clinically validated.", 15, muted);
     LinearLayout profile = box(about, false);
     bg(profile, navy);
-    label(profile, "DEVELOPER", 13, 0xff90e7d7);
-    label(profile, "G-Tech-marksman", 22, white);
-    button(profile, "View GitHub profile", teal, v -> openPage("https://github.com/G-Tech-marksman"));
+    label(profile, "COMPANY", 13, 0xff90e7d7);
+    label(profile, "G Tech IT solutions", 22, white);
+    button(profile, "Visit G-Tech.Tech", teal, v -> openPage("https://G-Tech.Tech"));
     button(about, "Project on GitHub", navy, v -> openPage(Updater.REPO));
   }
 
