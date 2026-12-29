@@ -187,8 +187,6 @@ public class Main extends Activity {
     LinearLayout tabs = box(root, true);
     button(tabs, "Calculator", teal, v -> show(0));
     button(tabs, "CPR", 0xffa63746, v -> show(1));
-    button(tabs, "Updates", navy, v -> show(2));
-    button(tabs, "About", navy, v -> show(3));
     for (int i = 0; i < tabs.getChildCount(); i++) {
       Button item = (Button) tabs.getChildAt(i);
       item.setPadding(dp(1), dp(8), dp(1), dp(8));
@@ -212,7 +210,10 @@ public class Main extends Activity {
     bg(banner, 0xffa63746);
     banner.setOnClickListener(v -> show(1));
     scroll = new ScrollView(this);
-    root.addView(scroll, -1, -1);
+    root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+    LinearLayout footer = box(root, true);
+    button(footer, "Updates", navy, v -> show(2));
+    button(footer, "About", navy, v -> show(3));
     LinearLayout body = box(null, false);
     scroll.addView(body);
     body.setPadding(dp(8), 0, dp(8), dp(20));
