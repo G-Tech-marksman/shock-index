@@ -1,5 +1,6 @@
 package dev.gtech.shockindex;
 
+import android.content.ClipboardManager;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
@@ -143,6 +144,52 @@ public class Main extends Activity {
     }
   }
 
+  private static final String APK_LINK = "https://raw.githubusercontent.com/G-Tech-marksman/shock-index/main/ShockIndex.apk";
+  private LinearLayout sharePage;
+
+  private void shareLink(String channel) {
+    String text = "Download Shock Index for Android\n" + APK_LINK;
+    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, text);
+    try {
+      if (channel.equals("SMS")) {
+        startActivity(new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:"))
+            .putExtra("sms_body", text));
+      } else if (channel.equals("Facebook")) {
+        openPage("https://www.facebook.com/sharer/sharer.php?u=" + android.net.Uri.encode(APK_LINK));
+      } else {
+        startActivity(new Intent(send).setPackage("com.whatsapp"));
+      }
+    } catch (ActivityNotFoundException ex) {
+      startActivity(Intent.createChooser(send, "Share APK link"));
+    }
+  }
+
+  private void createSharePage(LinearLayout body) {
+    sharePage = box(body, false);
+    LinearLayout card = box(sharePage, false);
+    bg(card, white);
+    label(card, "Download Shock Index", 21, navy).setGravity(Gravity.CENTER);
+    ImageView qr = new ImageView(this);
+    qr.setImageResource(getResources().getIdentifier("download_qr", "drawable", getPackageName()));
+    qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    qr.setContentDescription("QR code for the latest Shock Index APK");
+    card.addView(qr, -1, dp(240));
+    label(card, "Scan with another phone to download the latest Android APK from GitHub.", 15, muted)
+        .setGravity(Gravity.CENTER);
+    label(sharePage, "Share the download link", 18, navy);
+    LinearLayout social = box(sharePage, true);
+    button(social, "WhatsApp", teal, v -> shareLink("WhatsApp"));
+    button(social, "Facebook", 0xff2258ac, v -> shareLink("Facebook"));
+    LinearLayout actions = box(sharePage, true);
+    button(actions, "SMS", navy, v -> shareLink("SMS"));
+    button(actions, "Copy APK link", navy, v -> {
+      ClipboardManager clip = getSystemService(ClipboardManager.class);
+      clip.setPrimaryClip(ClipData.newPlainText("Shock Index APK", APK_LINK));
+      if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show();
+    });
+  }
+
   void aboutPage(LinearLayout body) {
     about = box(body, false);
     LinearLayout card = box(about, false);
@@ -159,6 +206,7 @@ public class Main extends Activity {
   }
 
   void show(int tab) {
+    sharePage.setVisibility(tab == 4 ? 0 : 8);
     about.setVisibility(tab == 3 ? 0 : 8);
     selector.setVisibility(tab >= 2 ? 8 : 0);
     calc.setVisibility(tab == 0 ? 0 : 8);
@@ -213,6 +261,7 @@ public class Main extends Activity {
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
     LinearLayout footer = box(root, true);
     button(footer, "Updates", navy, v -> show(2));
+    button(footer, "Download QR", teal, v -> show(4));
     button(footer, "About", navy, v -> show(3));
     LinearLayout body = box(null, false);
     scroll.addView(body);
@@ -220,6 +269,7 @@ public class Main extends Activity {
     calc = box(body, false);
     updates = box(body, false);
     aboutPage(body);
+    createSharePage(body);
     LinearLayout inputs = box(calc, true);
     hr = field(box(inputs, false), "HR  ·  bpm", "", 2);
     sbp = field(box(inputs, false), "SBP  ·  mmHg", "", 2);
